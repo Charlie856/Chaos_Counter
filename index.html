@@ -143,7 +143,7 @@ function connect(){if(role!='guest')return;st('wait');drop();G=null;
  const p=peer=new Peer(),bad=()=>{if(p!=peer)return;G=null;st('wait');clearTimeout(rt);rt=setTimeout(connect,2000)};
  p.on('open',()=>{const cn=p.connect('mtgc-'+code,{reliable:true});
   cn.on('open',()=>{G=cn;cn.send({hello:dev});st('on')});
-  cn.on('data',d=>{d.s.players.forEach(p=>{if(p.img=='~'){const o=pl(p.id);p.img=o?o.img:''}});S=d.s;online=d.on;save();render()});
+  cn.on('data',d=>{d.s.players.forEach(p=>{if(p.img=='~'){const o=pl(p.id);p.img=o?o.img:''}});S=d.s;online=d.on;save();render();if(!S.claims[dev]&&prof()&&!G.nag){G.nag=1;toast('Tap your name, then "This is my seat"')}});
   cn.on('close',bad);cn.on('error',bad)});
  p.on('error',bad)}
 
@@ -187,6 +187,9 @@ function rtv(){$('#sh').innerHTML='<h2>All boards</h2>'+S.players.map(p=>`<div c
 function rsheet(){kind='rs';N=S.players.length;L=S.life;const sg=(id,a,c)=>`<div class="seg" id="${id}">${a.map(v=>`<button data-v="${v}" class="${v==c?'on':''}">${v}</button>`).join('')}</div>`;
  $('#sh').innerHTML=`<h2>Reset game</h2><h3>Players</h3>${sg('rp',[2,3,4,5,6],N)}<h3>Starting life</h3>${sg('rl',[20,30,40],L)}<button class="big" id="rgo">Reset game</button>`;$('#shw').classList.add('open')}
 function closeSh(){kind='';$('#shw').classList.remove('open')}
+const prof=()=>{try{return JSON.parse(localStorage.prof||'null')}catch(e){return null}};
+function pe(f){act({t:'edit',p:eid,f});if(S.claims[dev]==eid){try{localStorage.prof=JSON.stringify({...(prof()||{}),...f})}catch(e){}}}
+function seat0(){const pr=prof();if(!pr)return;const q=S.players[0];if(pr.name)q.name=String(pr.name).slice(0,16);if(/^#[0-9a-f]{6}$/i.test(pr.color))q.color=pr.color;if(pr.img){q.img=pr.img;q.iv=Date.now()}S.claims[dev]=q.id}
 const lobby=x=>$('#lobby').style.display=x?'flex':'none';
 
 /* ---------- events ---------- */
@@ -202,21 +205,21 @@ $('#bd').onclick=$('#cx').onclick=closeSh;
 function copy(){const u=location.href.split('?')[0]+'?join='+code;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied'),()=>prompt('Invite link',u))}
 $('#sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.t)return act({...D,d:+D.d});
- if(D.col){act({t:'edit',p:eid,f:{color:D.col}});document.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('sel',x==b));return}
+ if(D.col){pe({color:D.col});document.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('sel',x==b));return}
  if(D.v){const sg=b.parentElement;[...sg.children].forEach(x=>x.classList.toggle('on',x==b));sg.id=='rp'?N=+D.v:L=+D.v;return}
  if(D.pre!=null){const q=PRE[D.pre];return act({t:'tkadd',p:bid,name:q[0],pt:q[1],kw:q[2]?[q[2]]:[],n:1})}
  if(D.rs){act({t:'reset',l:+D.rs});return closeSh()}
- ({pick:()=>$('#fi').click(),clr:()=>act({t:'edit',p:eid,f:{img:''}}),claim:()=>{let pr=null;try{pr=JSON.parse(localStorage.prof||'null')}catch(e){}if(pr&&S.claims[dev]!=eid)act({t:'edit',p:eid,f:pr});act({t:'claim',p:eid,dev})},rm:()=>{act({t:'del',p:eid});closeSh()},
+ ({pick:()=>$('#fi').click(),clr:()=>pe({img:''}),claim:()=>{let pr=null;try{pr=JSON.parse(localStorage.prof||'null')}catch(e){}if(pr&&S.claims[dev]!=eid)act({t:'edit',p:eid,f:pr});act({t:'claim',p:eid,dev})},rm:()=>{act({t:'del',p:eid});closeSh()},
   mh:()=>{host(genCode());closeSh()},mi:copy,ma:()=>{act({t:'add'});closeSh()},ml:()=>{role=='solo'?lobby(1):leave();closeSh()},mr:rsheet,tkb:()=>board(eid),rgo:()=>{act({t:'reset',l:L,n:N});closeSh()},
   tkc:()=>{const nm=prompt('Token name','Zombie');if(!nm)return;act({t:'tkadd',p:bid,name:nm,pt:prompt('Power/toughness, blank if none','2/2')||'',kw:[],n:1})},tkr:()=>act({t:'tkready',p:bid}),
-  sv:()=>{const q=pl(eid);localStorage.prof=JSON.stringify({name:q.name,color:q.color,img:q.img});toast('Saved as your profile')}})[b.id]?.()};
-$('#sh').onchange=e=>{const t=e.target;if(t.id=='nm')act({t:'edit',p:eid,f:{name:t.value.trim()}});
+  sv:()=>{const q=pl(eid);try{localStorage.prof=JSON.stringify({name:q.name,color:q.color,img:q.img});toast('Profile saved')}catch(e){toast('Could not save, storage is blocked')}}})[b.id]?.()};
+$('#sh').onchange=e=>{const t=e.target;if(t.id=='nm')pe({name:t.value.trim()});
  if(t.classList.contains('pt'))act({t:'tkpt',p:bid,g:t.dataset.g,pt:t.value});
  if(t.id=='fi'&&t.files[0]){const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(im.width,im.height);c.width=c.height=384;
-  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,384,384);act({t:'edit',p:eid,f:{img:c.toDataURL('image/jpeg',.85)}})};im.src=URL.createObjectURL(t.files[0])}};
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,384,384);pe({img:c.toDataURL('image/jpeg',.85)})};im.src=URL.createObjectURL(t.files[0])}};
 ['#sp','#sl'].forEach(s=>$(s).onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll(s+' button').forEach(x=>x.classList.toggle('on',x==b));s=='#sp'?N=+b.dataset.v:L=+b.dataset.v});
-$('#bs').onclick=()=>{leave();S=fresh(N,L);hist=[];save();render();lobby(0)};
-$('#bh').onclick=()=>{leave();S=fresh(N,L);hist=[];save();host(genCode());lobby(0)};
+$('#bs').onclick=()=>{leave();S=fresh(N,L);hist=[];seat0();save();render();lobby(0)};
+$('#bh').onclick=()=>{leave();S=fresh(N,L);hist=[];seat0();save();host(genCode());lobby(0)};
 $('#bj').onclick=()=>{const c=$('#jc').value.trim();if(c.length==4){join(c);lobby(0)}else toast('Enter the 4-letter code')};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();if(role=='guest'&&!(G&&G.open))connect()}});
 
