@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-pHMpQGArPdS3oxaymFHjp+U4/5hvRO1xMbtk9EtslZc='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://cards.scryfall.io; manifest-src 'self'; worker-src 'self'; connect-src https://0.peerjs.com wss://0.peerjs.com https://api.scryfall.com; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Life Dial</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-gwuzSmSAIOhxYeM1YS2TiT48WfgBgACxentb9TfLWmE='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://cards.scryfall.io; manifest-src 'self'; worker-src 'self'; connect-src https://0.peerjs.com wss://0.peerjs.com https://api.scryfall.com; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Life Dial</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#120d24"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Life Dial"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -360,7 +360,7 @@ function track(){const now=Date.now(),ch=S.players.filter(p=>pv[p.id]!=null&&pv[
  if(ch.length==1){const p=ch[0],o=dl[p.id],d=p.life-pv[p.id];dl[p.id]={d:o&&o.u>now?o.d+d:d,u:now+1800}}
  ch.forEach(p=>{const d=p.life-pv[p.id];if(Math.abs(d)>=5)fx[p.id]={k:d<0?'shk':'pls',u:now+700}});
  S.players.forEach(p=>{const dd=isDead(p);if(pd[p.id]===false&&dd)fx[p.id]={k:'die',u:now+1600};pd[p.id]=dd;pv[p.id]=p.life})}
-function render(){track();checkWin();const n=S.players.length,g=$('#g'),wide=innerWidth>innerHeight*1.15,cols=wide?(n<=3?n:Math.ceil(n/2)):(n<3?1:2);
+function render(){track();turnAlert();checkWin();const n=S.players.length,g=$('#g'),wide=innerWidth>innerHeight*1.15,cols=wide?(n<=3?n:Math.ceil(n/2)):(n<3?1:2);
  g.className=cols==2?'c2':'';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;g.style.gridTemplateRows=`repeat(${Math.ceil(n/cols)},minmax(0,1fr))`;cmp=g.clientHeight/Math.ceil(n/cols)<235;
  g.innerHTML=S.players.map(p=>{
   const dead=isDead(p),tcur=pl(S.turn),myturn=S.turn==p.id||(!!p.tm&&!!tcur&&tcur.tm==p.tm),cl=Object.keys(S.claims).filter(k=>S.claims[k]==p.id);
@@ -396,6 +396,15 @@ function sched(c,k,n,t0){const nb=c._nb||(c._nb=(()=>{const b=c.createBuffer(1,M
  for(let i=0;i<Math.min(n,4);i++){const o=t0+i*.04+Math.random()*.05;
   if(k=='coin'){const f=2300+Math.random()*500;rg(o,.18,f*.7);rg(o+1.02,.34,f);rg(o+1.36,.22,f*1.03);rg(o+1.62,.12,f*1.05);rg(o+1.8,.06,f)}
   else{for(let j=0;j<9;j++)kn(o+.05+Math.random()*.9,.12+Math.random()*.12,900+Math.random()*2200,.05);kn(o+1.02,.5,420,.12);kn(o+1.02,.3,1800,.05);kn(o+1.36,.3,650,.1);kn(o+1.65,.16,900,.08)}}}
+const TSN=[['off','Off'],['chime','Chime'],['bell','Bell'],['horn','Horn'],['drum','Drum'],['zap','Zap']],TSK=()=>{try{return localStorage.ts||'chime'}catch(e){return'chime'}};
+function playTurn(k){if(k=='off'||!SND())return;const c=actx();if(!c)return;const t=c.currentTime+.03,o=(f,a,d,ty,f2,fl)=>{const os=c.createOscillator(),g=c.createGain();os.type=ty||'sine';os.frequency.setValueAtTime(f,a);if(f2)os.frequency.exponentialRampToValueAtTime(f2,a+d);let n=os;if(fl){const b=c.createBiquadFilter();b.type='lowpass';b.frequency.value=fl;os.connect(b);n=b}g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(.5,a+.015);g.gain.exponentialRampToValueAtTime(.0001,a+d);n.connect(g);g.connect(c.destination);os.start(a);os.stop(a+d+.05)};
+ if(k=='chime'){o(880,t,.5);o(1320,t+.16,.7)}
+ else if(k=='bell'){[1,2.76,5.4].forEach((m,i)=>o(520*m,t,1.4/(i+1),'sine'));o(520,t+.5,1.2)}
+ else if(k=='horn'){[0,.4].forEach(d=>{o(196,t+d,.32,'sawtooth',null,700);o(247,t+d,.32,'sawtooth',null,700)})}
+ else if(k=='drum'){[0,.22].forEach(d=>o(170,t+d,.3,'sine',45))}
+ else if(k=='zap'){[0,.28].forEach(d=>o(1600,t+d,.22,'square',180,2500))}}
+let myLastTurn=null;
+function turnAlert(){const mine=(pl(S.claims[dev])||{}).id,tu=S.turn||'';if(myLastTurn===null){myLastTurn=tu;return}if(tu===myLastTurn)return;myLastTurn=tu;if(!tu||!mine)return;const cur=pl(tu),me=pl(mine);if(!cur||!me)return;if(cur.id==me.id||(me.tm&&cur.tm==me.tm)){vib([70,60,70]);playTurn(TSK());toast('Your turn')}}
 function playRoll(k,n){if(!SND())return;const c=actx();if(c)sched(c,k,n||1,c.currentTime+.02)}
 function roll(){const z=(S.cz||{}).t||0;if(lastCz===null)lastCz=z;else if(z!==lastCz){lastCz=z;playRoll('d6',1);vib([25,35,25])}
  const t=(S.roll||{}).t||0;if(lastRoll===null){lastRoll=t;return}if(t!==lastRoll){lastRoll=t;if(kind!='dice')toast(S.roll.x);vib([25,35,25]);playRoll(S.roll.k,(S.roll.v||[]).length)}}
@@ -435,7 +444,7 @@ function menu(){kind='menu';const tl=(id,i,l)=>`<button class="ib tl" id="${id}"
  <h3>Table tools</h3><div class="tiles">${tl('mcombat',ic('swords',18),'Combat')}${tl('mdice',ic('d20',20),'Dice and coin')}${tl('mplane',ic('plane',17),'Planes')}${tl('mprolif',ic('plus',18),'Proliferate')}${tl('mcmdrs',ic('scroll-text',18),'Commanders')}${tl('mteams',ic('users',18),'Teams')}${tl('mrand',ic('shuffle',18),'Random first player')}${tl('mhist',ic('history',18),'History')}</div>
  <h3>Game</h3><div class="tiles">${tl('mr',ic('rotate-ccw',18),'Reset game')}${tl('ma',ic('user-plus',18),'Add player')}${tl('ml',ic('log-out',18),role=='solo'?'Setup screen':'Leave room')}</div>
  <h3>Day or night</h3>${sg2('dn',[['','Off'],['day','Day'],['night','Night']],S.dn)}<h3>Spells cast this turn</h3>${stp({t:'storm'},S.storm||0)}
- ${dt('set','Settings',`<h3>Turn timer</h3>${sg2('tl',[['0','Off'],['30','30s'],['60','60s'],['90','90s'],['120','2 min']],String(TL()))}<h3>Appearance</h3>${sg2('th',[['dark','Dark'],['light','Light'],['auto','Auto']],localStorage.theme||'dark')}<h3>Sounds</h3>${sg2('sn',[['1','On'],['0','Off']],SND()?'1':'0')}<h3>Vibration</h3>${sg2('hp',[['1','On'],['0','Off']],localStorage.hp=='0'?'0':'1')}`)}
+ ${dt('set','Settings',`<h3>Turn timer</h3>${sg2('tl',[['0','Off'],['30','30s'],['60','60s'],['90','90s'],['120','2 min']],String(TL()))}<h3>Appearance</h3>${sg2('th',[['dark','Dark'],['light','Light'],['auto','Auto']],localStorage.theme||'dark')}<h3>Sounds</h3>${sg2('sn',[['1','On'],['0','Off']],SND()?'1':'0')}<h3>Your turn sound</h3>${sg2('ts',TSN,TSK())}<h3>Vibration</h3>${sg2('hp',[['1','On'],['0','Off']],localStorage.hp=='0'?'0':'1')}`)}
  ${dt('abt','About and this device',`<p class="mut" style="font-size:12px;line-height:1.4">Token icons from game-icons.net (Lorc, Delapouite and other artists), CC BY 3.0. Keyword, mana, chaos and planeswalk symbols from Mana font by Andrew Gioia (MIT). Free emoji artwork from Google Noto (Apache 2.0). 3D dice and coin drawn with three.js (MIT). Card data and images from Scryfall. Magic: The Gathering is a trademark of Wizards of the Coast; this app is unofficial.</p><div class="btns">${matchMedia('(display-mode: standalone)').matches?'<p class="mut">Installed. You are running the app.</p>':`<button class="ib" id="minst">${ic('download',18)} Install app</button>`}<button class="ib dng" id="fm">${ic('trash-2',18)} Forget me on this device</button></div>${/iPhone|iPad|iPod/.test(navigator.userAgent)?'<p class="mut">To install on iPhone, tap Share, then Add to Home Screen.</p>':''}`)}`;$('#shw').classList.add('open')}
 
 const anOf=p=>p.an||{p:0,t:0,kw:[]},sgn=n=>(n>0?'+':'')+n,
@@ -634,6 +643,7 @@ $('#sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.d
  if(D.dn!=null){act({t:'dn',v:D.dn});return}
  if(D.th){try{localStorage.theme=D.th}catch(e){}applyTheme();menu();return}
  if(D.tl!=null){try{localStorage.tl=D.tl}catch(e){}tstart=Date.now();menu();srow();return}
+ if(D.ts!=null){try{localStorage.ts=D.ts}catch(e){}menu();playTurn(D.ts);return}
  if(D.sn!=null){try{localStorage.snd=D.sn}catch(e){}menu();if(D.sn=='1')playRoll('d6',1);return}
  if(D.hp!=null){try{localStorage.hp=D.hp}catch(e){}menu();return}
  if(D.dc!=null){dcnt=+D.dc||1;rdice(true);return}
