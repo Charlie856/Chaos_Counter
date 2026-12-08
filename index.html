@@ -16,14 +16,14 @@ button,input{font:inherit;color:inherit;border:0}button{cursor:pointer}
 .card.mine{box-shadow:0 8px 22px #0007,inset 0 0 0 4px #fff}
 .card.dead{filter:saturate(.25) brightness(.7)}
 .card:last-child:nth-child(odd){grid-column:span 2}
-.bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.3}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.8}
 .hit{position:absolute;top:0;bottom:0;width:50%;z-index:1;display:flex;align-items:center;padding:0 16px;font-size:38px;font-weight:800;color:#fff8}
 .hit.m{left:0}.hit.p{right:0;justify-content:flex-end}
 .hd{position:relative;z-index:2;display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;align-self:flex-start;background:#0004;border-radius:20px;padding:4px 12px 4px 4px;max-width:100%;cursor:pointer}
 .av{width:30px;height:30px;border-radius:50%;background:#fff3 center/cover;flex:none}
 .hd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot{width:9px;height:9px;border-radius:50%;background:#9ca3af;flex:none}.dot.on{background:#4ade80}
-.life{position:relative;text-align:center;font-weight:900;line-height:1;font-size:clamp(56px,17vmin,150px);text-shadow:0 4px 16px #0008;pointer-events:none}
+.life{position:relative;text-align:center;font-weight:900;line-height:1;font-size:clamp(56px,17vmin,150px);text-shadow:0 2px 3px #000b,0 4px 18px #000b;pointer-events:none}
 .chips{position:relative;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;min-height:24px;pointer-events:none}
 .chip{background:#0006;border-radius:12px;padding:2px 9px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:4px}
 .chip.bad{background:#dc2626;box-shadow:0 0 10px #f00}.chip i,.cr i{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -43,9 +43,24 @@ button,input{font:inherit;color:inherit;border:0}button{cursor:pointer}
 #lobby h1{font-size:46px;margin:0;background:linear-gradient(90deg,#fbbf24,#ec4899,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent}
 #lobby p{margin:8px 0 0;opacity:.7;font-weight:700}
 #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#000d;padding:10px 16px;border-radius:20px;z-index:20;display:none}
+.tks{position:relative;z-index:2;display:flex;flex-direction:column;gap:3px;margin-top:4px}
+.tk{background:#0008;border-radius:10px;padding:4px 8px;font-size:13px;font-weight:700;cursor:pointer}
+.tk .a{display:flex;justify-content:space-between;gap:6px}
+.sk{color:#fcd34d;font-weight:800}
+.b{display:inline-block;background:#fff;color:#1c1533;border-radius:4px;font-size:11px;padding:0 4px;font-weight:800;margin:2px 3px 0 0}
+.gp{background:#ffffff12;border-radius:14px;padding:10px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.r{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.st{display:flex;align-items:center;gap:8px;font-size:22px}
+.kw{display:flex;gap:6px;flex-wrap:wrap}
+.k{background:none;border:1px solid #fff5;border-radius:12px;padding:4px 10px;font-size:13px;font-weight:700}
+.k.on{background:#fff;color:#1c1533;border-color:#fff}
+.pt{width:64px;background:#ffffff1c;border-radius:8px;padding:4px;font-size:16px;font-weight:800;text-align:center;-webkit-user-select:text;user-select:text}
+.tr{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #fff1}
+.tr i{width:6px;border-radius:3px;flex:none}
+.tr .x{font-size:20px;font-weight:800;margin-top:3px}.tr .x small{font-size:13px;opacity:.7;font-weight:600}
 </style></head><body>
 <div id="app"><div id="bar"><div id="title"><i id="st"></i><span id="room">Local</span></div>
-<button class="ib" id="bu" title="Undo">↶</button><button class="ib" id="bl" title="History">📜</button><button class="ib" id="bm" title="Menu">☰</button></div>
+<button class="ib" id="bu" title="Undo">↶</button><button class="ib" id="br" title="Reset game">↻</button><button class="ib" id="bt" title="All boards">🧟</button><button class="ib" id="bl" title="History">📜</button><button class="ib" id="bm" title="Menu">☰</button></div>
 <div id="g"></div></div>
 <div id="shw"><div id="bd"></div><div id="shc"><button class="ib" id="cx">✕</button><div id="sh"></div></div></div>
 <div id="lobby"><h1>Life Dial</h1><p>Players</p><div class="seg" id="sp"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4" class="on">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
@@ -60,10 +75,11 @@ const CT={poison:['☠️','Poison'],energy:['⚡','Energy'],exp:['⭐','Experie
 const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,8);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const dev=localStorage.dev||(localStorage.dev=uid()+uid());
-const mk=(i,l)=>({id:uid(),name:'Player '+(i+1),color:PAL[i%10],img:'',life:l,c:{},cmd:{}});
+const mk=(i,l)=>({id:uid(),name:'Player '+(i+1),color:PAL[i%10],img:'',life:l,c:{},cmd:{},tk:[],iv:0});
+const KW=[['T','Trample'],['H','Haste'],['F','Flying'],['FS','First strike'],['DT','Deathtouch'],['LL','Lifelink'],['V','Vigilance'],['M','Menace'],['R','Reach'],['HX','Hexproof'],['I','Indestructible']],PRE=[['Zombie','2/2',''],['Soldier','1/1',''],['Spirit','1/1','F'],['Goblin','1/1',''],['Treasure','',''],['Food','',''],['Clue','','']],kn=c=>(KW.find(k=>k[0]==c)||[c,c])[1];
 const fresh=(n,l)=>({life:l,players:[...Array(n)].map((_,i)=>mk(i,l)),log:[],claims:{}});
 const pl=id=>S.players.find(p=>p.id==id),tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-let S,role='solo',code='',peer=null,G=null,conns=[],online=[dev],hist=[],rt,kind='',eid='',hold,rep,N=4,L=40,wl;
+let S,role='solo',code='',peer=null,G=null,conns=[],online=[dev],hist=[],rt,kind='',eid='',hold,rep,N=4,L=40,wl,bid='',bt;
 try{S=JSON.parse(localStorage.mtgS)}catch(e){}
 S=S||fresh(4,40);
 const save=()=>{try{localStorage.mtgS=JSON.stringify(S)}catch(e){}};
@@ -78,20 +94,35 @@ function apply(o){
  const p=pl(o.p),d=Math.max(-99,Math.min(99,+o.d||0));
  if(o.t=='claim'){const was=S.claims[o.dev]==o.p;for(const k in S.claims)if(S.claims[k]==o.p||k==o.dev)delete S.claims[k];if(!was&&p)S.claims[String(o.dev).slice(0,24)]=o.p;return}
  if(!['add','reset'].includes(o.t)&&!p)return;
- hist.push(JSON.stringify(S));if(hist.length>40)hist.shift();
+ hist.push(JSON.stringify(S));if(hist.length>25)hist.shift();
  if(o.t=='life'){const a=p.life;p.life+=d;note(p,'Life',a,p.life)}
  else if(o.t=='ctr'&&CT[o.k]){const a=p.c[o.k]||0,b=Math.max(0,a+d);p.c[o.k]=b;note(p,CT[o.k][1],a,b)}
  else if(o.t=='cmd'&&pl(o.f)){const a=p.cmd[o.f]||0,b=Math.max(0,a+d);if(a==b)return;p.cmd[o.f]=b;const la=p.life;p.life-=b-a;note(p,'Cmdr dmg from '+pl(o.f).name,a,b);note(p,'Life',la,p.life)}
  else if(o.t=='edit'&&o.f){const f=o.f;
   if(typeof f.name=='string')p.name=f.name.slice(0,16)||'Player';
   if(/^#[0-9a-f]{6}$/i.test(f.color))p.color=f.color;
-  if(f.img===''||(typeof f.img=='string'&&f.img.startsWith('data:image/jpeg;base64,')&&f.img.length<30000))p.img=f.img}
+  if(f.img===''||(typeof f.img=='string'&&f.img.startsWith('data:image/jpeg;base64,')&&f.img.length<160000)){p.img=f.img;p.iv=Date.now()}}
  else if(o.t=='add'&&S.players.length<6){const q=mk(S.players.length,S.life);q.color=PAL.find(c=>!S.players.some(x=>x.color==c))||q.color;S.players.push(q);S.log.push({t:Date.now(),x:'Player added'})}
  else if(o.t=='del'&&S.players.length>2){S.players=S.players.filter(q=>q.id!=o.p);S.players.forEach(q=>delete q.cmd[o.p]);for(const k in S.claims)if(S.claims[k]==o.p)delete S.claims[k]}
- else if(o.t=='reset'){const l=[20,30,40].includes(+o.l)?+o.l:40;S.life=l;S.players.forEach(q=>{q.life=l;q.c={};q.cmd={}});S.log.push({t:Date.now(),x:'New game · '+l+' life'})}}
+ else if(String(o.t).startsWith('tk'))tkop(o,p);
+ else if(o.t=='reset'){const l=[20,30,40].includes(+o.l)?+o.l:40;S.life=l;const n=Math.max(2,Math.min(6,+o.n||S.players.length));
+  while(S.players.length<n){const q=mk(S.players.length,l);q.color=PAL.find(c=>!S.players.some(x=>x.color==c))||q.color;S.players.push(q)}
+  while(S.players.length>n){const q=S.players.pop();for(const k in S.claims)if(S.claims[k]==q.id)delete S.claims[k]}
+  S.players.forEach(q=>{q.life=l;q.c={};q.cmd={};q.tk=[]});S.log.push({t:Date.now(),x:'New game · '+l+' life'})}}
+function tkop(o,p){p.tk=p.tk||[];const g=p.tk.find(x=>x.id==o.g),d=Math.max(-99,Math.min(99,+o.d||0)),RX=/^[\d*+-]{1,3}\/[\d*+-]{1,3}$/;
+ if(o.t=='tkadd'){const nm=String(o.name||'').slice(0,14).trim();if(!nm)return;const pt=RX.test(o.pt)?o.pt:'',kw=(Array.isArray(o.kw)?o.kw:[]).filter(k=>KW.some(x=>x[0]==k)),n=Math.max(1,Math.min(99,+o.n||1)),s=pt&&!kw.includes('H')?n:0,m=p.tk.find(x=>x.name==nm&&x.pt==pt&&x.kw.join()==kw.join());
+  if(m){m.n=Math.min(99,m.n+n);m.s=Math.min(m.n,m.s+s)}else p.tk.push({id:uid(),n,pt,name:nm,kw,s});
+  S.log.push({t:Date.now(),x:(p.name+': +'+n+' '+pt+' '+nm).replace('  ',' ')})}
+ else if(o.t=='tkready'){p.tk.forEach(x=>x.s=0);S.log.push({t:Date.now(),x:p.name+': tokens ready'})}
+ else if(!g)return;
+ else if(o.t=='tkn'){const a=g.n;g.n=Math.max(0,Math.min(99,a+d));if(!g.n)p.tk=p.tk.filter(x=>x!=g);else g.s=Math.min(g.s,g.n);note(p,'Tokens: '+g.name,a,g.n)}
+ else if(o.t=='tks')g.s=Math.max(0,Math.min(g.n,g.s+d));
+ else if(o.t=='tkk'){const i=g.kw.indexOf(o.k);if(i>=0)g.kw.splice(i,1);else if(KW.some(x=>x[0]==o.k))g.kw.push(o.k)}
+ else if(o.t=='tkpt'&&RX.test(o.pt))g.pt=o.pt}
 const run=o=>{apply(o);save();render();bcast()};
 const act=o=>role=='guest'?(G&&G.open?G.send({o}):toast('Offline, reconnecting…')):run(o);
-const bcast=()=>conns.forEach(c=>c.open&&c.send({s:S,on:online}));
+const pack=cn=>({on:online,s:{...S,players:S.players.map(p=>{if(!p.img)return p;const k=p.id+p.iv;if(cn.have[k])return{...p,img:'~'};cn.have[k]=1;return p})}});
+const bcast=()=>{clearTimeout(bt);bt=setTimeout(()=>conns.forEach(c=>c.open&&c.send(pack(c))),30)};
 const ref=()=>{online=[dev,...conns.filter(c=>c.open&&c.dev).map(c=>c.dev)]};
 
 /* ---------- networking: host is the hub, guests connect with a 4-letter code ---------- */
@@ -102,7 +133,7 @@ function leave(){role='solo';clearTimeout(rt);drop();G=null;conns=[];online=[dev
 function host(c){role='host';code=c;localStorage.sess=JSON.stringify({r:'h',code});st('wait');drop();conns=[];ref();
  const p=peer=new Peer('mtgc-'+code);
  p.on('open',()=>{st('on');bcast()});
- p.on('connection',cn=>{cn.on('open',()=>{conns.push(cn);cn.send({s:S,on:online})});
+ p.on('connection',cn=>{cn.have={};cn.on('open',()=>{conns.push(cn);cn.send(pack(cn))});
   cn.on('data',d=>{if(d.hello){cn.dev=d.hello;ref();bcast();render()}else if(d.o)run(d.o)});
   cn.on('close',()=>{conns=conns.filter(x=>x!=cn);ref();bcast();render()})});
  p.on('error',()=>{st('wait');setTimeout(()=>role=='host'&&p==peer&&host(code),3000)});
@@ -112,7 +143,7 @@ function connect(){if(role!='guest')return;st('wait');drop();G=null;
  const p=peer=new Peer(),bad=()=>{if(p!=peer)return;G=null;st('wait');clearTimeout(rt);rt=setTimeout(connect,2000)};
  p.on('open',()=>{const cn=p.connect('mtgc-'+code,{reliable:true});
   cn.on('open',()=>{G=cn;cn.send({hello:dev});st('on')});
-  cn.on('data',d=>{S=d.s;online=d.on;save();render()});
+  cn.on('data',d=>{d.s.players.forEach(p=>{if(p.img=='~'){const o=pl(p.id);p.img=o?o.img:''}});S=d.s;online=d.on;save();render()});
   cn.on('close',bad);cn.on('error',bad)});
  p.on('error',bad)}
 
@@ -127,22 +158,34 @@ function render(){const n=S.players.length,g=$('#g');
   return `<div class="card${dead?' dead':''}${S.claims[dev]==p.id?' mine':''}" data-id="${p.id}" style="--c:${p.color}">${p.img?`<div class="bg" ${im}></div>`:''}
   <div class="hit m" data-d="-1">−</div><div class="hit p" data-d="1">+</div>
   <div class="hd" data-edit="${p.id}"><div class="av" ${im}></div><span>${esc(p.name)}${dead?' 💀':''}</span>${cl.length?`<i class="dot${cl.some(k=>online.includes(k))?' on':''}"></i>`:''}</div>
-  <div class="life">${p.life}</div><div class="chips">${chips}</div></div>`}).join('');
- if(kind=='edit')ec();if(kind=='log')rl()}
+  <div class="life">${p.life}</div><div><div class="chips">${chips}</div>${strip(p,n)}</div></div>`}).join('');
+ if(kind=='edit')ec();if(kind=='log')rl();if(kind=='board')rb();if(kind=='tv')rtv()}
 const at=o=>Object.entries(o).map(([k,v])=>`data-${k}="${v}"`).join(' ');
 const row=(l,n,o)=>`<div class="cr"><span>${l}</span><button class="ib" data-d="-1" ${at(o)}>−</button><b>${n}</b><button class="ib" data-d="1" ${at(o)}>+</button></div>`;
 function ec(){const p=pl(eid);if(!p)return closeSh();
- $('#ec').innerHTML=`<button class="ib" id="claim">${S.claims[dev]==eid?'✓ This is my seat':'📱 This is my seat'}</button>`
+ $('#ec').innerHTML=`<button class="ib" id="claim">${S.claims[dev]==eid?'✓ This is my seat':'📱 This is my seat'}</button><button class="ib" id="sv">⭐ Save as my profile</button>`
  +Object.keys(CT).map(k=>row(CT[k][0]+' '+CT[k][1],p.c[k]||0,{t:'ctr',p:eid,k})).join('')+'<h3>Commander damage taken</h3>'
  +S.players.filter(q=>q.id!=eid).map(q=>row(`<i style="background:${q.color}"></i>${esc(q.name)}`,p.cmd[q.id]||0,{t:'cmd',p:eid,f:q.id})).join('')}
 function edit(id){const p=pl(id);if(!p)return;eid=id;kind='edit';
  $('#sh').innerHTML=`<h2>Player</h2><input id="nm" maxlength="16" value="${esc(p.name)}"><div class="sw">${PAL.map(c=>`<button data-col="${c}" style="background:${c}" class="${c==p.color?'sel':''}"></button>`).join('')}</div>
  <button class="ib" id="pick">📷 Photo</button><button class="ib" id="clr">Remove photo</button><input type="file" id="fi" accept="image/*" hidden><div id="ec"></div><button class="ib" id="rm">Remove player</button>`;ec();$('#shw').classList.add('open')}
-function rl(){$('#sh').innerHTML='<h2>History</h2>'+(S.log.length?[...S.log].reverse().map(l=>l.x?`<div class="lg"><span>${l.x}</span><small>${tm(l.t)}</small></div>`
- :`<div class="lg"><i style="background:${l.c}"></i><span><b>${esc(l.n)}</b> ${l.k}: ${l.a} → ${l.b} <em class="${l.b>l.a?'up':'dn'}">(${l.b>l.a?'+':''}${l.b-l.a})</em></span><small>${tm(l.t)}</small></div>`).join(''):'<p>Nothing yet. Tap a card to change life.</p>')}
+function rl(){$('#sh').innerHTML='<h2>History</h2>'+(S.log.length?[...S.log].reverse().map(l=>l.x?`<div class="lg"><span>${esc(l.x)}</span><small>${tm(l.t)}</small></div>`
+ :`<div class="lg"><i style="background:${l.c}"></i><span><b>${esc(l.n)}</b> ${esc(l.k)}: ${l.a} → ${l.b} <em class="${l.b>l.a?'up':'dn'}">(${l.b>l.a?'+':''}${l.b-l.a})</em></span><small>${tm(l.t)}</small></div>`).join(''):'<p>Nothing yet. Tap a card to change life.</p>')}
 function menu(){kind='menu';$('#sh').innerHTML=`<h2>Game</h2>${role=='solo'?'<button class="big" id="mh">Host online game</button>':`<div class="code">${code}</div><button class="big" id="mi">Copy invite link</button>`}
- <h3>New game, starting life</h3><div class="seg"><button data-rs="20">20</button><button data-rs="30">30</button><button data-rs="40">40</button></div>
+ <button class="ib" id="mr">↻ Reset game</button>
  <button class="ib" id="ma">＋ Add player</button><button class="ib" id="ml">${role=='solo'?'Setup screen':'Leave room'}</button>`;$('#shw').classList.add('open')}
+function strip(p,n){const t=p.tk||[];if(!t.length)return'';const sk=t.reduce((a,g)=>a+g.s,0),pill=h=>`<div class="tk" data-board="${p.id}">${h}</div>`;
+ if(n>4)return`<div class="tks">${pill(`<div class="a"><span>${t.reduce((a,g)=>a+g.n,0)} tokens</span>${sk?`<span class="sk">💤 ${sk}</span>`:''}</div>`)}</div>`;
+ return`<div class="tks">${t.slice(0,2).map(g=>pill(`<div class="a"><span>${g.n}× ${g.pt?g.pt+' ':''}${esc(g.name)}</span>${g.s?`<span class="sk">💤 ${g.s}</span>`:''}</div>${(g.kw||[]).map(k=>`<span class="b">${k}</span>`).join('')}`)).join('')}${t.length>2?pill(`+${t.length-2} more`):''}</div>`}
+function board(id){bid=id;kind='board';rb();$('#shw').classList.add('open')}
+function tv(){kind='tv';rtv();$('#shw').classList.add('open')}
+const stp=(g,op,n)=>`<div class="st"><button class="ib" data-t="${op}" data-p="${bid}" data-g="${g}" data-d="-1">−</button><b>${n}</b><button class="ib" data-t="${op}" data-p="${bid}" data-g="${g}" data-d="1">+</button></div>`;
+function rb(){const p=pl(bid);if(!p)return closeSh();
+ $('#sh').innerHTML=`<h2>${esc(p.name)}: tokens</h2>`+(p.tk||[]).map(g=>`<div class="gp"><div class="r"><b style="font-size:18px">${g.pt?`<input class="pt" data-g="${g.id}" value="${g.pt}" maxlength="7"> `:''}${esc(g.name)}</b>${stp(g.id,'tkn',g.n)}</div>${g.pt?`<div class="kw">${KW.map(k=>`<button class="k${g.kw.includes(k[0])?' on':''}" data-t="tkk" data-p="${bid}" data-g="${g.id}" data-k="${k[0]}">${k[1]}</button>`).join('')}</div><div class="r"><span class="sk">💤 Summoning sick</span>${stp(g.id,'tks',g.s)}</div>`:''}</div>`).join('')
+ +`<h3>Add token</h3><div class="kw">${PRE.map((q,i)=>`<button class="k" data-pre="${i}">${q[0]}${q[1]?' '+q[1]:''}</button>`).join('')}</div><button class="ib" id="tkc">＋ Custom</button><button class="ib" id="tkr">💤 Ready all</button>`}
+function rtv(){$('#sh').innerHTML='<h2>All boards</h2>'+S.players.map(p=>`<div class="tr"><i style="background:${p.color}"></i><div><small>${esc(p.name)}</small>`+((p.tk||[]).length?p.tk.map(g=>`<div class="x">${g.n}× ${g.pt?g.pt+' ':''}${esc(g.name)}${(g.kw||[]).length?` <small>${g.kw.map(kn).join(', ')}</small>`:''}${g.s?` <span class="sk">💤 ${g.s}</span>`:''}</div>`).join(''):'<div class="x" style="opacity:.5">No tokens</div>')+'</div></div>').join('')}
+function rsheet(){kind='rs';N=S.players.length;L=S.life;const sg=(id,a,c)=>`<div class="seg" id="${id}">${a.map(v=>`<button data-v="${v}" class="${v==c?'on':''}">${v}</button>`).join('')}</div>`;
+ $('#sh').innerHTML=`<h2>Reset game</h2><h3>Players</h3>${sg('rp',[2,3,4,5,6],N)}<h3>Starting life</h3>${sg('rl',[20,30,40],L)}<button class="big" id="rgo">Reset game</button>`;$('#shw').classList.add('open')}
 function closeSh(){kind='';$('#shw').classList.remove('open')}
 const lobby=x=>$('#lobby').style.display=x?'flex':'none';
 
@@ -153,19 +196,24 @@ $('#g').addEventListener('pointerdown',e=>{const h=e.target.closest('.hit');if(!
  const o={t:'life',p:h.closest('.card').dataset.id,d:+h.dataset.d};act(o);stop();hold=setTimeout(()=>rep=setInterval(()=>act(o),130),450)});
 ['pointerup','pointercancel','touchend','touchcancel'].forEach(v=>window.addEventListener(v,stop));
 window.addEventListener('contextmenu',e=>e.preventDefault());
-$('#g').addEventListener('click',e=>{const h=e.target.closest('[data-edit]');if(h)edit(h.dataset.edit)});
-$('#bu').onclick=()=>act({t:'undo'});$('#bl').onclick=()=>{kind='log';rl();$('#shw').classList.add('open')};$('#bm').onclick=menu;
+$('#g').addEventListener('click',e=>{const h=e.target.closest('[data-edit]');if(h)return edit(h.dataset.edit);const b=e.target.closest('[data-board]');if(b)board(b.dataset.board)});
+$('#bu').onclick=()=>act({t:'undo'});$('#bl').onclick=()=>{kind='log';rl();$('#shw').classList.add('open')};$('#bm').onclick=menu;$('#bt').onclick=tv;$('#br').onclick=rsheet;
 $('#bd').onclick=$('#cx').onclick=closeSh;
 function copy(){const u=location.href.split('?')[0]+'?join='+code;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied'),()=>prompt('Invite link',u))}
 $('#sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.t)return act({...D,d:+D.d});
  if(D.col){act({t:'edit',p:eid,f:{color:D.col}});document.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('sel',x==b));return}
+ if(D.v){const sg=b.parentElement;[...sg.children].forEach(x=>x.classList.toggle('on',x==b));sg.id=='rp'?N=+D.v:L=+D.v;return}
+ if(D.pre!=null){const q=PRE[D.pre];return act({t:'tkadd',p:bid,name:q[0],pt:q[1],kw:q[2]?[q[2]]:[],n:1})}
  if(D.rs){act({t:'reset',l:+D.rs});return closeSh()}
- ({pick:()=>$('#fi').click(),clr:()=>act({t:'edit',p:eid,f:{img:''}}),claim:()=>act({t:'claim',p:eid,dev}),rm:()=>{act({t:'del',p:eid});closeSh()},
-  mh:()=>{host(genCode());closeSh()},mi:copy,ma:()=>{act({t:'add'});closeSh()},ml:()=>{role=='solo'?lobby(1):leave();closeSh()}})[b.id]?.()};
+ ({pick:()=>$('#fi').click(),clr:()=>act({t:'edit',p:eid,f:{img:''}}),claim:()=>{let pr=null;try{pr=JSON.parse(localStorage.prof||'null')}catch(e){}if(pr&&S.claims[dev]!=eid)act({t:'edit',p:eid,f:pr});act({t:'claim',p:eid,dev})},rm:()=>{act({t:'del',p:eid});closeSh()},
+  mh:()=>{host(genCode());closeSh()},mi:copy,ma:()=>{act({t:'add'});closeSh()},ml:()=>{role=='solo'?lobby(1):leave();closeSh()},mr:rsheet,rgo:()=>{act({t:'reset',l:L,n:N});closeSh()},
+  tkc:()=>{const nm=prompt('Token name','Zombie');if(!nm)return;act({t:'tkadd',p:bid,name:nm,pt:prompt('Power/toughness, blank if none','2/2')||'',kw:[],n:1})},tkr:()=>act({t:'tkready',p:bid}),
+  sv:()=>{const q=pl(eid);localStorage.prof=JSON.stringify({name:q.name,color:q.color,img:q.img});toast('Saved as your profile')}})[b.id]?.()};
 $('#sh').onchange=e=>{const t=e.target;if(t.id=='nm')act({t:'edit',p:eid,f:{name:t.value.trim()}});
- if(t.id=='fi'&&t.files[0]){const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(im.width,im.height);c.width=c.height=96;
-  c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);act({t:'edit',p:eid,f:{img:c.toDataURL('image/jpeg',.75)}})};im.src=URL.createObjectURL(t.files[0])}};
+ if(t.classList.contains('pt'))act({t:'tkpt',p:bid,g:t.dataset.g,pt:t.value});
+ if(t.id=='fi'&&t.files[0]){const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(im.width,im.height);c.width=c.height=384;
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,384,384);act({t:'edit',p:eid,f:{img:c.toDataURL('image/jpeg',.85)}})};im.src=URL.createObjectURL(t.files[0])}};
 ['#sp','#sl'].forEach(s=>$(s).onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll(s+' button').forEach(x=>x.classList.toggle('on',x==b));s=='#sp'?N=+b.dataset.v:L=+b.dataset.v});
 $('#bs').onclick=()=>{leave();S=fresh(N,L);hist=[];save();render();lobby(0)};
 $('#bh').onclick=()=>{leave();S=fresh(N,L);hist=[];save();host(genCode());lobby(0)};
