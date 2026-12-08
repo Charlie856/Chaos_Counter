@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Life Dial</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EF94SOlaY5oA3F4YWI0YwRVYkgNb54TnZg4aqShdp4M='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Life Dial</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#120d24">
 <style>
@@ -32,7 +32,7 @@ button,input{font:inherit;color:inherit;border:0}button{cursor:pointer}
 #shc{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:auto;max-height:88%;overflow:auto;background:#1c1533;border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #000a}
 #cx{position:absolute;right:12px;top:12px}
 #shc h2{margin:0 0 8px}#shc h3{margin:16px 0 4px;opacity:.7}#shc .ib{margin:6px 6px 0 0}
-#nm,#jc{width:100%;background:#ffffff1c;border-radius:12px;padding:12px;font-size:20px;font-weight:700;-webkit-user-select:text;user-select:text}
+#nm,#jc,#jp{width:100%;background:#ffffff1c;border-radius:12px;padding:12px;font-size:20px;font-weight:700;-webkit-user-select:text;user-select:text}
 .sw{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.sw button{width:36px;height:36px;border-radius:50%}.sw .sel{outline:3px solid #fff;outline-offset:2px}
 .cr{display:flex;align-items:center;gap:8px;margin:6px 0}.cr span{flex:1;display:flex;align-items:center;gap:6px;font-weight:700}.cr b{min-width:34px;text-align:center;font-size:22px}
 .lg{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #fff1}.lg span{flex:1}.lg small{opacity:.5}.lg i{width:10px;height:10px;border-radius:50%}.up{color:#4ade80}.dn{color:#f87171}em{font-style:normal}
@@ -66,9 +66,9 @@ button,input{font:inherit;color:inherit;border:0}button{cursor:pointer}
 <div id="lobby"><h1>Life Dial</h1><p>Players</p><div class="seg" id="sp"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4" class="on">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
 <p>Starting life</p><div class="seg" id="sl"><button data-v="20">20</button><button data-v="30">30</button><button data-v="40" class="on">40</button></div>
 <button class="big" id="bh">Host online game</button><button class="ib" id="bs" style="width:100%;height:48px">Play on this device</button>
-<p>Join a friend's game</p><div style="display:flex;gap:8px"><input id="jc" maxlength="4" placeholder="CODE" style="text-transform:uppercase"><button class="ib" id="bj" style="height:auto">Join</button></div></div>
+<p>Join a friend's game</p><div style="display:flex;gap:8px"><input id="jc" maxlength="4" placeholder="CODE" style="text-transform:uppercase"><input id="jp" maxlength="4" inputmode="numeric" placeholder="PIN" style="width:42%"><button class="ib" id="bj" style="height:auto">Join</button></div></div>
 <div id="toast"></div>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="peerjs.min.js"></script>
 <script>
 const PAL=['#ef4444','#f97316','#eab308','#22c55e','#14b8a6','#3b82f6','#8b5cf6','#ec4899','#64748b','#92400e'];
 const CT={poison:['☠️','Poison'],energy:['⚡','Energy'],exp:['⭐','Experience'],rad:['☢️','Radiation'],tax:['👑','Cmdr tax']};
@@ -79,8 +79,17 @@ const mk=(i,l)=>({id:uid(),name:'Player '+(i+1),color:PAL[i%10],img:'',life:l,c:
 const KW=[['T','Trample'],['H','Haste'],['F','Flying'],['FS','First strike'],['DT','Deathtouch'],['LL','Lifelink'],['V','Vigilance'],['M','Menace'],['R','Reach'],['HX','Hexproof'],['I','Indestructible']],PRE=[['Zombie','2/2',''],['Soldier','1/1',''],['Spirit','1/1','F'],['Goblin','1/1',''],['Treasure','',''],['Food','',''],['Clue','','']],kn=c=>(KW.find(k=>k[0]==c)||[c,c])[1];
 const fresh=(n,l)=>({life:l,players:[...Array(n)].map((_,i)=>mk(i,l)),log:[],claims:{}});
 const pl=id=>S.players.find(p=>p.id==id),tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const num=(v,a,b)=>Math.max(a,Math.min(b,Math.trunc(+v)||0)),sid=v=>/^[a-z0-9]{1,8}$/.test(v)?v:'',sc=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#64748b',si=u=>{u=String(u||'');return u=='~'||(u.length<160000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]*$/.test(u))?u:''};
+function clean(s){const ps=(Array.isArray(s.players)?s.players:[]).slice(0,6).filter(p=>p&&sid(p.id)).map(p=>({id:p.id,name:String(p.name||'').slice(0,16),color:sc(p.color),img:si(p.img),iv:num(p.iv,0,9e15),life:num(p.life,-99999,99999),
+ c:Object.fromEntries(Object.keys(CT).map(k=>[k,num((p.c||{})[k],0,999)])),
+ cmd:Object.fromEntries(Object.entries(p.cmd||{}).filter(([k])=>sid(k)).map(([k,v])=>[k,num(v,0,999)])),
+ tk:(Array.isArray(p.tk)?p.tk:[]).slice(0,30).filter(g=>g&&sid(g.id)).map(g=>({id:g.id,n:num(g.n,0,99),s:num(g.s,0,99),pt:/^[\d*+-]{1,3}\/[\d*+-]{1,3}$/.test(g.pt)?g.pt:'',name:String(g.name||'').slice(0,14),kw:(Array.isArray(g.kw)?g.kw:[]).filter(k=>KW.some(x=>x[0]==k))}))}));
+ if(ps.length<2)throw 0;
+ return{life:num(s.life,1,999),players:ps,
+  log:(Array.isArray(s.log)?s.log:[]).slice(-300).filter(l=>l).map(l=>l.x!=null?{t:num(l.t,0,9e15),x:String(l.x).slice(0,80)}:{t:num(l.t,0,9e15),n:String(l.n).slice(0,16),c:sc(l.c),k:String(l.k).slice(0,60),a:num(l.a,-99999,99999),b:num(l.b,-99999,99999)}),
+  claims:Object.fromEntries(Object.entries(s.claims||{}).filter(([k,v])=>/^[\w-]{1,24}$/.test(k)&&sid(v)))}}
 let S,role='solo',code='',peer=null,G=null,conns=[],online=[dev],hist=[],rt,kind='',eid='',hold,rep,N=4,L=40,wl,bid='',bt;
-try{S=JSON.parse(localStorage.mtgS)}catch(e){}
+try{S=clean(JSON.parse(localStorage.mtgS))}catch(e){S=null}
 S=S||fresh(4,40);
 const save=()=>{try{localStorage.mtgS=JSON.stringify(S)}catch(e){}};
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',2000)}
@@ -101,7 +110,7 @@ function apply(o){
  else if(o.t=='edit'&&o.f){const f=o.f;
   if(typeof f.name=='string')p.name=f.name.slice(0,16)||'Player';
   if(/^#[0-9a-f]{6}$/i.test(f.color))p.color=f.color;
-  if(f.img===''||(typeof f.img=='string'&&f.img.startsWith('data:image/jpeg;base64,')&&f.img.length<160000)){p.img=f.img;p.iv=Date.now()}}
+  if(f.img===''||(typeof f.img=='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f.img)&&f.img.length<160000)){p.img=f.img;p.iv=Date.now()}}
  else if(o.t=='add'&&S.players.length<6){const q=mk(S.players.length,S.life);q.color=PAL.find(c=>!S.players.some(x=>x.color==c))||q.color;S.players.push(q);S.log.push({t:Date.now(),x:'Player added'})}
  else if(o.t=='del'&&S.players.length>2){S.players=S.players.filter(q=>q.id!=o.p);S.players.forEach(q=>delete q.cmd[o.p]);for(const k in S.claims)if(S.claims[k]==o.p)delete S.claims[k]}
  else if(String(o.t).startsWith('tk'))tkop(o,p);
@@ -130,20 +139,26 @@ function st(x){$('#st').className=x;$('#room').textContent=role=='solo'?'Local':
 const genCode=()=>[...Array(4)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
 function drop(){const o=peer;peer=null;o&&o.destroy()}
 function leave(){role='solo';clearTimeout(rt);drop();G=null;conns=[];online=[dev];delete localStorage.sess;st('')}
-function host(c){role='host';code=c;localStorage.sess=JSON.stringify({r:'h',code});st('wait');drop();conns=[];ref();
+let pin='',gpin='',fails=0,lock=0;
+const genPin=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0'),mypin=()=>role=='host'?pin:gpin;
+function host(c,pn){role='host';code=c;pin=/^\d{4}$/.test(pn)?pn:genPin();try{localStorage.sess=JSON.stringify({r:'h',code,pin})}catch(e){}st('wait');drop();conns=[];ref();
  const p=peer=new Peer('mtgc-'+code);
  p.on('open',()=>{st('on');bcast()});
- p.on('connection',cn=>{cn.have={};cn.on('open',()=>{conns.push(cn);cn.send(pack(cn))});
-  cn.on('data',d=>{if(d.hello){cn.dev=d.hello;ref();bcast();render()}else if(d.o)run(d.o)});
-  cn.on('close',()=>{conns=conns.filter(x=>x!=cn);ref();bcast();render()})});
- p.on('error',()=>{st('wait');setTimeout(()=>role=='host'&&p==peer&&host(code),3000)});
+ p.on('connection',cn=>{cn.have={};cn.ok=false;const to=setTimeout(()=>{if(!cn.ok)cn.close()},8000);
+  cn.on('data',d=>{if(!d||typeof d!='object')return;
+   if(!cn.ok){if(!d.hello)return;
+    if(Date.now()<lock||String(d.pin)!==pin){if(Date.now()>=lock&&++fails>=5){lock=Date.now()+60000;fails=0}cn.send({deny:1});setTimeout(()=>cn.close(),300);return}
+    cn.ok=true;fails=0;clearTimeout(to);cn.dev=String(d.hello).slice(0,24);conns.push(cn);ref();cn.send(pack(cn));bcast();render();return}
+   if(d.o)run(d.o)});
+  cn.on('close',()=>{clearTimeout(to);const had=conns.includes(cn);conns=conns.filter(x=>x!=cn);if(had){ref();bcast();render()}})});
+ p.on('error',()=>{st('wait');setTimeout(()=>role=='host'&&p==peer&&host(code,pin),3000)});
  p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});render()}
-function join(c){leave();role='guest';code=c.toUpperCase();localStorage.sess=JSON.stringify({r:'g',code});connect()}
+function join(c,pn){leave();role='guest';code=c.toUpperCase();gpin=String(pn||'');try{localStorage.sess=JSON.stringify({r:'g',code,pin:gpin})}catch(e){}connect()}
 function connect(){if(role!='guest')return;st('wait');drop();G=null;
  const p=peer=new Peer(),bad=()=>{if(p!=peer)return;G=null;st('wait');clearTimeout(rt);rt=setTimeout(connect,2000)};
  p.on('open',()=>{const cn=p.connect('mtgc-'+code,{reliable:true});
-  cn.on('open',()=>{G=cn;cn.send({hello:dev});st('on')});
-  cn.on('data',d=>{d.s.players.forEach(p=>{if(p.img=='~'){const o=pl(p.id);p.img=o?o.img:''}});S=d.s;online=d.on;save();render();if(!S.claims[dev]&&prof()&&!G.nag){G.nag=1;toast('Tap your name, then "This is my seat"')}});
+  cn.on('open',()=>{G=cn;cn.send({hello:dev,pin:gpin})});
+  cn.on('data',d=>{if(d&&d.deny){leave();lobby(1);toast('Wrong PIN, or too many tries. Wait a minute and retry.');return}let n;try{n=clean(d.s)}catch(e){return}n.players.forEach(p=>{if(p.img=='~'){const o=pl(p.id);p.img=o?o.img:''}});S=n;online=(Array.isArray(d.on)?d.on:[]).slice(0,12).map(x=>String(x).slice(0,24));save();st('on');render();if(!S.claims[dev]&&prof()&&!G.nag){G.nag=1;toast('Tap your name, then "This is my seat"')}});
   cn.on('close',bad);cn.on('error',bad)});
  p.on('error',bad)}
 
@@ -163,17 +178,17 @@ function render(){const n=S.players.length,g=$('#g');
 const at=o=>Object.entries(o).map(([k,v])=>`data-${k}="${v}"`).join(' ');
 const row=(l,n,o)=>`<div class="cr"><span>${l}</span><button class="ib" data-d="-1" ${at(o)}>−</button><b>${n}</b><button class="ib" data-d="1" ${at(o)}>+</button></div>`;
 function ec(){const p=pl(eid);if(!p)return closeSh();
- $('#ec').innerHTML=`<button class="ib" id="claim">${S.claims[dev]==eid?'✓ This is my seat':'📱 This is my seat'}</button><button class="ib" id="sv">⭐ Save as my profile</button>`
- +Object.keys(CT).map(k=>row(CT[k][0]+' '+CT[k][1],p.c[k]||0,{t:'ctr',p:eid,k})).join('')+'<h3>Commander damage taken</h3>'
+ const cb=$('#claim');if(cb)cb.textContent=S.claims[dev]==eid?'✓ This is my seat':'📱 This is my seat';
+ $('#ec').innerHTML=Object.keys(CT).map(k=>row(CT[k][0]+' '+CT[k][1],p.c[k]||0,{t:'ctr',p:eid,k})).join('')+'<h3>Commander damage taken</h3>'
  +S.players.filter(q=>q.id!=eid).map(q=>row(`<i style="background:${q.color}"></i>${esc(q.name)}`,p.cmd[q.id]||0,{t:'cmd',p:eid,f:q.id})).join('')}
 function edit(id){const p=pl(id);if(!p)return;eid=id;kind='edit';
  $('#sh').innerHTML=`<h2>Player</h2><input id="nm" maxlength="16" value="${esc(p.name)}"><div class="sw">${PAL.map(c=>`<button data-col="${c}" style="background:${c}" class="${c==p.color?'sel':''}"></button>`).join('')}</div>
- <button class="ib" id="tkb">🧟 Tokens</button><button class="ib" id="pick">📷 Photo</button><button class="ib" id="clr">Remove photo</button><input type="file" id="fi" accept="image/*" hidden><div id="ec"></div><button class="ib" id="rm">Remove player</button>`;ec();$('#shw').classList.add('open')}
+ <button class="ib" id="tkb">🧟 Tokens</button><button class="ib" id="pick">📷 Photo</button><button class="ib" id="clr">Remove photo</button><input type="file" id="fi" accept="image/*" hidden><div><button class="ib" id="claim"></button><button class="ib" id="sv">⭐ Save as my profile</button></div><div id="ec"></div><button class="ib" id="rm">Remove player</button>`;ec();$('#shw').classList.add('open')}
 function rl(){$('#sh').innerHTML='<h2>History</h2>'+(S.log.length?[...S.log].reverse().map(l=>l.x?`<div class="lg"><span>${esc(l.x)}</span><small>${tm(l.t)}</small></div>`
  :`<div class="lg"><i style="background:${l.c}"></i><span><b>${esc(l.n)}</b> ${esc(l.k)}: ${l.a} → ${l.b} <em class="${l.b>l.a?'up':'dn'}">(${l.b>l.a?'+':''}${l.b-l.a})</em></span><small>${tm(l.t)}</small></div>`).join(''):'<p>Nothing yet. Tap a card to change life.</p>')}
-function menu(){kind='menu';$('#sh').innerHTML=`<h2>Game</h2>${role=='solo'?'<button class="big" id="mh">Host online game</button>':`<div class="code">${code}</div><button class="big" id="mi">Copy invite link</button>`}
+function menu(){kind='menu';$('#sh').innerHTML=`<h2>Game</h2>${role=='solo'?'<button class="big" id="mh">Host online game</button>':`<div class="code">${code}</div><p style="text-align:center;font-size:22px;font-weight:800;margin:0">PIN ${mypin()}</p><button class="big" id="mi">Copy invite link</button>`}
  <button class="ib" id="mr">↻ Reset game</button>
- <button class="ib" id="ma">＋ Add player</button><button class="ib" id="ml">${role=='solo'?'Setup screen':'Leave room'}</button>`;$('#shw').classList.add('open')}
+ <button class="ib" id="fm">🗑 Forget me on this device</button><button class="ib" id="ma">＋ Add player</button><button class="ib" id="ml">${role=='solo'?'Setup screen':'Leave room'}</button>`;$('#shw').classList.add('open')}
 function strip(p,n){const t=p.tk||[];if(!t.length)return`<div class="tks"><div class="tk" data-board="${p.id}" style="align-self:center;padding:3px 12px;opacity:.85">＋ Tokens</div></div>`;const sk=t.reduce((a,g)=>a+g.s,0),pill=h=>`<div class="tk" data-board="${p.id}">${h}</div>`;
  if(n>4)return`<div class="tks">${pill(`<div class="a"><span>${t.reduce((a,g)=>a+g.n,0)} tokens</span>${sk?`<span class="sk">💤 ${sk}</span>`:''}</div>`)}</div>`;
  return`<div class="tks">${t.slice(0,2).map(g=>pill(`<div class="a"><span>${g.n}× ${g.pt?g.pt+' ':''}${esc(g.name)}</span>${g.s?`<span class="sk">💤 ${g.s}</span>`:''}</div>${(g.kw||[]).map(k=>`<span class="b">${k}</span>`).join('')}`)).join('')}${t.length>2?pill(`+${t.length-2} more`):''}</div>`}
@@ -189,7 +204,7 @@ function rsheet(){kind='rs';N=S.players.length;L=S.life;const sg=(id,a,c)=>`<div
 function closeSh(){kind='';$('#shw').classList.remove('open')}
 const prof=()=>{try{return JSON.parse(localStorage.prof||'null')}catch(e){return null}};
 function pe(f){act({t:'edit',p:eid,f});if(S.claims[dev]==eid){try{localStorage.prof=JSON.stringify({...(prof()||{}),...f})}catch(e){}}}
-function seat0(){const pr=prof();if(!pr)return;const q=S.players[0];if(pr.name)q.name=String(pr.name).slice(0,16);if(/^#[0-9a-f]{6}$/i.test(pr.color))q.color=pr.color;if(pr.img){q.img=pr.img;q.iv=Date.now()}S.claims[dev]=q.id}
+function seat0(){const pr=prof();if(!pr)return;const q=S.players[0];if(pr.name)q.name=String(pr.name).slice(0,16);if(/^#[0-9a-f]{6}$/i.test(pr.color))q.color=pr.color;if(si(pr.img)&&pr.img!='~'){q.img=pr.img;q.iv=Date.now()}S.claims[dev]=q.id}
 const lobby=x=>$('#lobby').style.display=x?'flex':'none';
 
 /* ---------- events ---------- */
@@ -202,15 +217,15 @@ window.addEventListener('contextmenu',e=>e.preventDefault());
 $('#g').addEventListener('click',e=>{const h=e.target.closest('[data-edit]');if(h)return edit(h.dataset.edit);const b=e.target.closest('[data-board]');if(b)board(b.dataset.board)});
 $('#bu').onclick=()=>act({t:'undo'});$('#bl').onclick=()=>{kind='log';rl();$('#shw').classList.add('open')};$('#bm').onclick=menu;$('#bt').onclick=tv;$('#br').onclick=rsheet;
 $('#bd').onclick=$('#cx').onclick=closeSh;
-function copy(){const u=location.href.split('?')[0]+'?join='+code;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied'),()=>prompt('Invite link',u))}
+function copy(){const u=location.href.split('#')[0].split('?')[0]+'#join='+code+'.'+mypin();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied'),()=>prompt('Invite link',u))}
 $('#sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.t)return act({...D,d:+D.d});
  if(D.col){pe({color:D.col});document.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('sel',x==b));return}
  if(D.v){const sg=b.parentElement;[...sg.children].forEach(x=>x.classList.toggle('on',x==b));sg.id=='rp'?N=+D.v:L=+D.v;return}
  if(D.pre!=null){const q=PRE[D.pre];return act({t:'tkadd',p:bid,name:q[0],pt:q[1],kw:q[2]?[q[2]]:[],n:1})}
  if(D.rs){act({t:'reset',l:+D.rs});return closeSh()}
- ({pick:()=>$('#fi').click(),clr:()=>pe({img:''}),claim:()=>{let pr=null;try{pr=JSON.parse(localStorage.prof||'null')}catch(e){}if(pr&&S.claims[dev]!=eid)act({t:'edit',p:eid,f:pr});act({t:'claim',p:eid,dev})},rm:()=>{act({t:'del',p:eid});closeSh()},
-  mh:()=>{host(genCode());closeSh()},mi:copy,ma:()=>{act({t:'add'});closeSh()},ml:()=>{role=='solo'?lobby(1):leave();closeSh()},mr:rsheet,tkb:()=>board(eid),rgo:()=>{act({t:'reset',l:L,n:N});closeSh()},
+ ({pick:()=>$('#fi').click(),clr:()=>pe({img:''}),claim:()=>{const pr=prof();if(S.claims[dev]!=eid){if(pr)act({t:'edit',p:eid,f:pr});else{const q=pl(eid);try{localStorage.prof=JSON.stringify({name:q.name,color:q.color,img:q.img})}catch(e){}}}act({t:'claim',p:eid,dev})},rm:()=>{act({t:'del',p:eid});closeSh()},
+  mh:()=>{host(genCode());closeSh()},fm:()=>{if(!confirm('Delete your saved profile, game and device ID from this device?'))return;try{['dev','mtgS','sess','prof'].forEach(k=>localStorage.removeItem(k))}catch(e){}leave();location.reload()},mi:copy,ma:()=>{act({t:'add'});closeSh()},ml:()=>{role=='solo'?lobby(1):leave();closeSh()},mr:rsheet,tkb:()=>board(eid),rgo:()=>{act({t:'reset',l:L,n:N});closeSh()},
   tkc:()=>{const nm=prompt('Token name','Zombie');if(!nm)return;act({t:'tkadd',p:bid,name:nm,pt:prompt('Power/toughness, blank if none','2/2')||'',kw:[],n:1})},tkr:()=>act({t:'tkready',p:bid}),
   sv:()=>{const q=pl(eid);try{localStorage.prof=JSON.stringify({name:q.name,color:q.color,img:q.img});toast('Profile saved')}catch(e){toast('Could not save, storage is blocked')}}})[b.id]?.()};
 $('#sh').onchange=e=>{const t=e.target;if(t.id=='nm')pe({name:t.value.trim()});
@@ -220,13 +235,13 @@ $('#sh').onchange=e=>{const t=e.target;if(t.id=='nm')pe({name:t.value.trim()});
 ['#sp','#sl'].forEach(s=>$(s).onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll(s+' button').forEach(x=>x.classList.toggle('on',x==b));s=='#sp'?N=+b.dataset.v:L=+b.dataset.v});
 $('#bs').onclick=()=>{leave();S=fresh(N,L);hist=[];seat0();save();render();lobby(0)};
 $('#bh').onclick=()=>{leave();S=fresh(N,L);hist=[];seat0();save();host(genCode());lobby(0)};
-$('#bj').onclick=()=>{const c=$('#jc').value.trim();if(c.length==4){join(c);lobby(0)}else toast('Enter the 4-letter code')};
+$('#bj').onclick=()=>{const c=$('#jc').value.trim(),pn=$('#jp').value.trim();if(c.length!=4)return toast('Enter the 4-letter code');if(!/^\d{4}$/.test(pn))return toast('Enter the 4-digit PIN');join(c,pn);lobby(0)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();if(role=='guest'&&!(G&&G.open))connect()}});
 
 /* ---------- boot ---------- */
 render();
-const jq=new URLSearchParams(location.search).get('join');let sess=null;try{sess=JSON.parse(localStorage.sess||'null')}catch(e){}
-if(jq&&jq.length==4){history.replaceState(null,'',location.pathname);join(jq);lobby(0)}
-else if(sess){sess.r=='h'?host(sess.code):join(sess.code);lobby(0)}
+const hm=location.hash.match(/join=([A-Za-z0-9]{4})(?:\.(\d{4}))?/),jq=new URLSearchParams(location.search).get('join');let sess=null;try{sess=JSON.parse(localStorage.sess||'null')}catch(e){}
+if(hm||(jq&&jq.length==4)){const c=hm?hm[1]:jq,pn=hm&&hm[2];history.replaceState(null,'',location.pathname);if(pn){join(c,pn);lobby(0)}else{$('#jc').value=c.toUpperCase();lobby(1);toast('Enter the room PIN')}}
+else if(sess){sess.r=='h'?host(sess.code,sess.pin):join(sess.code,sess.pin);lobby(0)}
 else lobby(1);
 </script></body></html>
