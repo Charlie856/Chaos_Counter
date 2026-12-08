@@ -168,13 +168,13 @@ function ec(){const p=pl(eid);if(!p)return closeSh();
  +S.players.filter(q=>q.id!=eid).map(q=>row(`<i style="background:${q.color}"></i>${esc(q.name)}`,p.cmd[q.id]||0,{t:'cmd',p:eid,f:q.id})).join('')}
 function edit(id){const p=pl(id);if(!p)return;eid=id;kind='edit';
  $('#sh').innerHTML=`<h2>Player</h2><input id="nm" maxlength="16" value="${esc(p.name)}"><div class="sw">${PAL.map(c=>`<button data-col="${c}" style="background:${c}" class="${c==p.color?'sel':''}"></button>`).join('')}</div>
- <button class="ib" id="pick">📷 Photo</button><button class="ib" id="clr">Remove photo</button><input type="file" id="fi" accept="image/*" hidden><div id="ec"></div><button class="ib" id="rm">Remove player</button>`;ec();$('#shw').classList.add('open')}
+ <button class="ib" id="tkb">🧟 Tokens</button><button class="ib" id="pick">📷 Photo</button><button class="ib" id="clr">Remove photo</button><input type="file" id="fi" accept="image/*" hidden><div id="ec"></div><button class="ib" id="rm">Remove player</button>`;ec();$('#shw').classList.add('open')}
 function rl(){$('#sh').innerHTML='<h2>History</h2>'+(S.log.length?[...S.log].reverse().map(l=>l.x?`<div class="lg"><span>${esc(l.x)}</span><small>${tm(l.t)}</small></div>`
  :`<div class="lg"><i style="background:${l.c}"></i><span><b>${esc(l.n)}</b> ${esc(l.k)}: ${l.a} → ${l.b} <em class="${l.b>l.a?'up':'dn'}">(${l.b>l.a?'+':''}${l.b-l.a})</em></span><small>${tm(l.t)}</small></div>`).join(''):'<p>Nothing yet. Tap a card to change life.</p>')}
 function menu(){kind='menu';$('#sh').innerHTML=`<h2>Game</h2>${role=='solo'?'<button class="big" id="mh">Host online game</button>':`<div class="code">${code}</div><button class="big" id="mi">Copy invite link</button>`}
  <button class="ib" id="mr">↻ Reset game</button>
  <button class="ib" id="ma">＋ Add player</button><button class="ib" id="ml">${role=='solo'?'Setup screen':'Leave room'}</button>`;$('#shw').classList.add('open')}
-function strip(p,n){const t=p.tk||[];if(!t.length)return'';const sk=t.reduce((a,g)=>a+g.s,0),pill=h=>`<div class="tk" data-board="${p.id}">${h}</div>`;
+function strip(p,n){const t=p.tk||[];if(!t.length)return`<div class="tks"><div class="tk" data-board="${p.id}" style="align-self:center;padding:3px 12px;opacity:.85">＋ Tokens</div></div>`;const sk=t.reduce((a,g)=>a+g.s,0),pill=h=>`<div class="tk" data-board="${p.id}">${h}</div>`;
  if(n>4)return`<div class="tks">${pill(`<div class="a"><span>${t.reduce((a,g)=>a+g.n,0)} tokens</span>${sk?`<span class="sk">💤 ${sk}</span>`:''}</div>`)}</div>`;
  return`<div class="tks">${t.slice(0,2).map(g=>pill(`<div class="a"><span>${g.n}× ${g.pt?g.pt+' ':''}${esc(g.name)}</span>${g.s?`<span class="sk">💤 ${g.s}</span>`:''}</div>${(g.kw||[]).map(k=>`<span class="b">${k}</span>`).join('')}`)).join('')}${t.length>2?pill(`+${t.length-2} more`):''}</div>`}
 function board(id){bid=id;kind='board';rb();$('#shw').classList.add('open')}
@@ -207,7 +207,7 @@ $('#sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.d
  if(D.pre!=null){const q=PRE[D.pre];return act({t:'tkadd',p:bid,name:q[0],pt:q[1],kw:q[2]?[q[2]]:[],n:1})}
  if(D.rs){act({t:'reset',l:+D.rs});return closeSh()}
  ({pick:()=>$('#fi').click(),clr:()=>act({t:'edit',p:eid,f:{img:''}}),claim:()=>{let pr=null;try{pr=JSON.parse(localStorage.prof||'null')}catch(e){}if(pr&&S.claims[dev]!=eid)act({t:'edit',p:eid,f:pr});act({t:'claim',p:eid,dev})},rm:()=>{act({t:'del',p:eid});closeSh()},
-  mh:()=>{host(genCode());closeSh()},mi:copy,ma:()=>{act({t:'add'});closeSh()},ml:()=>{role=='solo'?lobby(1):leave();closeSh()},mr:rsheet,rgo:()=>{act({t:'reset',l:L,n:N});closeSh()},
+  mh:()=>{host(genCode());closeSh()},mi:copy,ma:()=>{act({t:'add'});closeSh()},ml:()=>{role=='solo'?lobby(1):leave();closeSh()},mr:rsheet,tkb:()=>board(eid),rgo:()=>{act({t:'reset',l:L,n:N});closeSh()},
   tkc:()=>{const nm=prompt('Token name','Zombie');if(!nm)return;act({t:'tkadd',p:bid,name:nm,pt:prompt('Power/toughness, blank if none','2/2')||'',kw:[],n:1})},tkr:()=>act({t:'tkready',p:bid}),
   sv:()=>{const q=pl(eid);localStorage.prof=JSON.stringify({name:q.name,color:q.color,img:q.img});toast('Saved as your profile')}})[b.id]?.()};
 $('#sh').onchange=e=>{const t=e.target;if(t.id=='nm')act({t:'edit',p:eid,f:{name:t.value.trim()}});
