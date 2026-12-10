@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connection Test</title>
+<style>
+:root{--bg:#120d24;--fg:#f4f1ff;--mut:#a99fc9;--card:#1f1838;--ok:#34d399;--bad:#f87171;--acc:#8b5cf6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif;padding:16px;max-width:640px;margin:auto}
+h1{font-size:22px;margin:4px 0 2px}p{color:var(--mut);margin:6px 0 14px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:12px 0}
+button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:700}
+button.sec{background:#3a3160}
+input{background:#0003;color:var(--fg);border:1px solid #fff3;border-radius:10px;padding:11px;font-size:18px;width:7em;text-transform:uppercase}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#big{font-size:20px;font-weight:800;margin:6px 0}#big.ok{color:var(--ok)}#big.bad{color:var(--bad)}
+#code{font-size:34px;font-weight:900;letter-spacing:4px}
+pre{white-space:pre-wrap;font-size:12px;line-height:1.35;background:#0004;border-radius:10px;padding:10px;max-height:340px;overflow:auto}
+label{color:var(--mut);font-size:14px}
+</style></head><body>
+<h1>Connection test</h1>
+<p>A bare connection between two devices, with none of Life Dial's code. Host on one device, join from the other, then swap and try again.</p>
+
+<div class="card">
+ <div class="row"><button id="bh">Host</button><span id="code"></span></div>
+ <div class="row" style="margin-top:12px"><input id="jc" maxlength="4" placeholder="CODE"><button id="bj">Join</button></div>
+ <div style="margin-top:10px"><label><input type="checkbox" id="ld" style="width:auto"> Use Life Dial's server list instead of the library's own</label></div>
+</div>
+
+<div class="card">
+ <div id="big">Not started</div>
+ <div class="row"><button class="sec" id="cp">Copy result</button><button class="sec" id="rs">Start over</button></div>
+ <pre id="log"></pre>
+</div>
+
+<script src="peerjs.min.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),L=[],T0=Date.now();let peer=null,role='',started=0,done=false;
+const log=m=>{L.push(((Date.now()-T0)/1000).toFixed(1).padStart(6)+'s  '+m);$('#log').textContent=L.join('\n')};
+const big=(t,c)=>{const b=$('#big');b.textContent=t;b.className=c||''};
+const kind=c=>{if(!c)return'?';const s=String(c.candidate||''),a=String(c.address||s.split(' ')[4]||'');const t=c.candidateType||c.type||(s.split(' typ ')[1]||'').split(' ')[0]||'?';return t+'/'+(c.protocol||'?')+(a.endsWith('.local')?'/mDNS':a.includes(':')?'/IPv6':a?'/IPv4':'')};
+const LDCFG={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}]};
+const opts=()=>$('#ld').checked?{config:LDCFG}:{};
+const P=()=>window.__P||window.Peer||(window.peerjs&&window.peerjs.Peer);
+log('Device: '+navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,100));
+log('Server list: '+($('#ld').checked?'Life Dial':'library default'));
+
+function watch(cn,who){let n=0;const att=()=>{const pc=cn.peerConnection;if(!pc){if(++n<60)return setTimeout(att,100);return log(who+': no connection object')}
+ pc.addEventListener('icecandidate',e=>{if(e.candidate&&e.candidate.candidate)log(who+': my address '+kind(e.candidate))});
+ const oa=pc.addIceCandidate.bind(pc);pc.addIceCandidate=c=>{try{if(c&&c.candidate)log(who+': their address '+kind(c))}catch(e){}return oa(c)};
+ pc.addEventListener('iceconnectionstatechange',()=>{const st=pc.iceConnectionState;log(who+': path '+st);
+  if(st=='connected'||st=='completed'||st=='failed'||st=='disconnected')pc.getStats().then(r=>{const loc={},rem={};let pair=null,ps={};
+   r.forEach(x=>{if(x.type=='local-candidate')loc[x.id]=x;if(x.type=='remote-candidate')rem[x.id]=x;if(x.type=='candidate-pair'){ps[x.state]=(ps[x.state]||0)+1;if(x.nominated||x.state=='succeeded')pair=x}});
+   log(who+': attempts '+Object.entries(ps).map(([k,v])=>v+' '+k).join(', '));
+   if(pair)log(who+': USING '+kind(loc[pair.localCandidateId])+' -> '+kind(rem[pair.remoteCandidateId]))})});
+ const tk=setInterval(()=>{if(done||!pc||(pc.iceConnectionState!='checking'&&pc.iceConnectionState!='new'))return clearInterval(tk);
+  pc.getStats().then(r=>{const ps={};r.forEach(x=>{if(x.type=='candidate-pair')ps[x.state]=(ps[x.state]||0)+1});log(who+': still searching, attempts '+(Object.entries(ps).map(([k,v])=>v+' '+k).join(', ')||'none yet'))})},5000)};att()}
+
+function chan(cn,who){cn.on('open',()=>{log(who+': CHANNEL OPEN');cn.send({ping:Date.now()})});
+ cn.on('data',d=>{if(d&&d.ping){cn.send({pong:d.ping})}if(d&&d.pong&&!done){done=true;const s=((Date.now()-started)/1000).toFixed(1);log(who+': message round trip '+(Date.now()-d.pong)+' ms');big('CONNECTED as '+role+' in '+s+' s','ok')}
+  if(d&&d.ping&&!done&&role=='host'){done=true;big('CONNECTED as host','ok')}});
+ cn.on('close',()=>log(who+': channel closed'));cn.on('error',e=>log(who+': error '+(e.type||e.message)))}
+
+function mkPeer(id,cb){const Pe=P();if(!Pe){big('Library failed to load','bad');return}
+ peer=id?new Pe(id,opts()):new Pe(opts());peer.on('open',i=>{log('connection service OK');cb()});
+ peer.on('error',e=>{log('service error: '+(e.type||e.message));if(e.type=='unavailable-id')big('That code is taken, tap Host again','bad');if(e.type=='peer-unavailable')big('No host with that code','bad')})}
+
+$('#bh').onclick=()=>{if(peer)return;role='host';const c=[...Array(4)].map(()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
+ $('#code').textContent=c;big('Hosting. Join from the other device with '+c);log('hosting room '+c);
+ mkPeer('p2pt-'+c,()=>{peer.on('connection',cn=>{started=Date.now();log('host: a device is asking to join');watch(cn,'host');chan(cn,'host')})})};
+
+$('#bj').onclick=()=>{if(peer)return;const c=$('#jc').value.trim().toUpperCase();if(c.length!=4){big('Enter the 4-letter code','bad');return}
+ role='guest';big('Joining '+c+'…');log('joining room '+c);
+ mkPeer('',()=>{started=Date.now();const cn=peer.connect('p2pt-'+c,{reliable:true});watch(cn,'guest');chan(cn,'guest');
+  setTimeout(()=>{if(!done){big('NO CONNECTION after 30 s','bad');log('gave up after 30 s')}},30000)})};
+
+$('#cp').onclick=()=>{const t='Connection test · '+role+' · '+$('#big').textContent+'\n'+L.join('\n');
+ const ok=()=>big($('#big').textContent.replace(/ · copied$/,'')+' · copied',$('#big').className);
+ try{navigator.clipboard.writeText(t).then(ok,()=>fb(t)&&ok())}catch(e){fb(t)&&ok()}};
+function fb(t){try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const r=document.execCommand('copy');a.remove();return r}catch(e){return false}}
+$('#rs').onclick=()=>location.reload();
+})();
+</script>
+</body></html>
