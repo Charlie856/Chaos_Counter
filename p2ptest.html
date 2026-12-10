@@ -22,6 +22,7 @@ label{color:var(--mut);font-size:14px}
  <div class="row"><button id="bh">Host</button><span id="code"></span></div>
  <div class="row" style="margin-top:12px"><input id="jc" maxlength="4" placeholder="CODE"><button id="bj">Join</button></div>
  <div style="margin-top:10px"><label><input type="checkbox" id="ld" style="width:auto"> Use Life Dial's server list instead of the library's own</label></div>
+ <div style="margin-top:6px"><label><input type="checkbox" id="lr" style="width:auto"> Life Dial room (join a real Life Dial game, or host one that Life Dial can join)</label></div>
 </div>
 
 <div class="card">
@@ -39,9 +40,10 @@ const big=(t,c)=>{const b=$('#big');b.textContent=t;b.className=c||''};
 const kind=c=>{if(!c)return'?';const s=String(c.candidate||''),a=String(c.address||s.split(' ')[4]||'');const t=c.candidateType||c.type||(s.split(' typ ')[1]||'').split(' ')[0]||'?';return t+'/'+(c.protocol||'?')+(a.endsWith('.local')?'/mDNS':a.includes(':')?'/IPv6':a?'/IPv4':'')};
 const LDCFG={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}]};
 const opts=()=>$('#ld').checked?{config:LDCFG}:{};
+const PFX=()=>$('#lr').checked?'mtgc-':'p2pt-';
 const P=()=>window.__P||window.Peer||(window.peerjs&&window.peerjs.Peer);
 log('Device: '+navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,100));
-log('Server list: '+($('#ld').checked?'Life Dial':'library default'));
+
 
 function watch(cn,who){let n=0;const att=()=>{const pc=cn.peerConnection;if(!pc){if(++n<60)return setTimeout(att,100);return log(who+': no connection object')}
  pc.addEventListener('icecandidate',e=>{if(e.candidate&&e.candidate.candidate)log(who+': my address '+kind(e.candidate))});
@@ -54,9 +56,8 @@ function watch(cn,who){let n=0;const att=()=>{const pc=cn.peerConnection;if(!pc)
  const tk=setInterval(()=>{if(done||!pc||(pc.iceConnectionState!='checking'&&pc.iceConnectionState!='new'))return clearInterval(tk);
   pc.getStats().then(r=>{const ps={};r.forEach(x=>{if(x.type=='candidate-pair')ps[x.state]=(ps[x.state]||0)+1});log(who+': still searching, attempts '+(Object.entries(ps).map(([k,v])=>v+' '+k).join(', ')||'none yet'))})},5000)};att()}
 
-function chan(cn,who){cn.on('open',()=>{log(who+': CHANNEL OPEN');cn.send({ping:Date.now()})});
- cn.on('data',d=>{if(d&&d.ping){cn.send({pong:d.ping})}if(d&&d.pong&&!done){done=true;const s=((Date.now()-started)/1000).toFixed(1);log(who+': message round trip '+(Date.now()-d.pong)+' ms');big('CONNECTED as '+role+' in '+s+' s','ok')}
-  if(d&&d.ping&&!done&&role=='host'){done=true;big('CONNECTED as host','ok')}});
+function chan(cn,who){cn.on('open',()=>{log(who+': CHANNEL OPEN');if(!done){done=true;big('CONNECTED as '+role+' in '+((Date.now()-started)/1000).toFixed(1)+' s','ok')}cn.send({ping:Date.now()})});
+ cn.on('data',d=>{if(d&&d.ping){cn.send({pong:d.ping})}if(d&&d.pong)log(who+': message round trip '+(Date.now()-d.pong)+' ms');if(d&&d.hello)log(who+': Life Dial said hello');if(d&&d.s)log(who+': Life Dial sent its game')});
  cn.on('close',()=>log(who+': channel closed'));cn.on('error',e=>log(who+': error '+(e.type||e.message)))}
 
 function mkPeer(id,cb){const Pe=P();if(!Pe){big('Library failed to load','bad');return}
@@ -65,11 +66,11 @@ function mkPeer(id,cb){const Pe=P();if(!Pe){big('Library failed to load','bad');
 
 $('#bh').onclick=()=>{if(peer)return;role='host';const c=[...Array(4)].map(()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
  $('#code').textContent=c;big('Hosting. Join from the other device with '+c);log('hosting room '+c);
- mkPeer('p2pt-'+c,()=>{peer.on('connection',cn=>{started=Date.now();log('host: a device is asking to join');watch(cn,'host');chan(cn,'host')})})};
+ log('settings: '+($('#ld').checked?'Life Dial servers':'library servers')+', '+($('#lr').checked?'Life Dial room':'test room'));mkPeer(PFX()+c,()=>{peer.on('connection',cn=>{started=Date.now();log('host: a device is asking to join');watch(cn,'host');chan(cn,'host')})})};
 
 $('#bj').onclick=()=>{if(peer)return;const c=$('#jc').value.trim().toUpperCase();if(c.length!=4){big('Enter the 4-letter code','bad');return}
  role='guest';big('Joining '+c+'…');log('joining room '+c);
- mkPeer('',()=>{started=Date.now();const cn=peer.connect('p2pt-'+c,{reliable:true});watch(cn,'guest');chan(cn,'guest');
+ log('settings: '+($('#ld').checked?'Life Dial servers':'library servers')+', '+($('#lr').checked?'Life Dial room':'test room'));mkPeer('',()=>{started=Date.now();const cn=peer.connect(PFX()+c,{reliable:true});watch(cn,'guest');chan(cn,'guest');
   setTimeout(()=>{if(!done){big('NO CONNECTION after 30 s','bad');log('gave up after 30 s')}},30000)})};
 
 $('#cp').onclick=()=>{const t='Connection test · '+role+' · '+$('#big').textContent+'\n'+L.join('\n');
