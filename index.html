@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-J/U/Lsrd7Z+lE+Uo4bFZrFhM6quOcsdPj0P/urKI3O8='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://cards.scryfall.io; manifest-src 'self'; media-src 'self'; worker-src 'self'; connect-src https://0.peerjs.com wss://0.peerjs.com https://api.scryfall.com; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Life Dial</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zxRwEMPhYMn3gssD/lO7e6V6ncNVcdDuZXCpuybWrZs='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://cards.scryfall.io; manifest-src 'self'; media-src 'self'; worker-src 'self'; connect-src https://0.peerjs.com wss://0.peerjs.com https://api.scryfall.com; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Life Dial</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#120d24"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Life Dial"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -397,9 +397,9 @@ const genPin=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).pad
 const newHost=(c,pn)=>{hxT=0;hxN=0;hxE='';hxS='';host(c,pn)};
 function host(c,pn){role='host';code=c;pin=/^\d{4}$/.test(pn)?pn:genPin();try{localStorage.sess=JSON.stringify({r:'h',code,pin})}catch(e){}st('wait');hxT=hxT||Date.now();clearTimeout(ht);drop();conns=[];ref();
  const p=peer=new Peer('mtgc-'+code,PCFG());
- p.on('open',()=>{nl('host: room '+code+' registered');hxN=0;hxE='';hxT=0;st('on');hxShow();bcast()});
+ p.on('open',()=>{nl('host: room '+code+' registered'+(NOREV?' (other direction OFF for testing)':''));hxN=0;hxE='';hxT=0;st('on');hxShow();bcast()});
  p.on('connection',cn=>{nl('host: a phone is asking to join');hostConn(cn,p);
-  setTimeout(()=>{if(cn.open||role!='host'||p!=peer)return;const prev=revT[cn.peer];if(prev&&!prev.__dead)return;
+  setTimeout(()=>{if(cn.open||role!='host'||p!=peer)return;if(NOREV){nl('host: other direction is switched off for testing');return}const prev=revT[cn.peer];if(prev&&!prev.__dead)return;
    nl('host: trying the other direction');const rc=p.connect(cn.peer,{reliable:true,metadata:{rev:1}});revT[cn.peer]=rc;rc.on('close',()=>rc.__dead=1);rc.on('error',()=>rc.__dead=1);hostConn(rc,p)},12000)});
  p.on('error',e=>{if(p!=peer||role!='host')return;hxE=cxErr(e);nl('host service error: '+hxE);if(!hxT)hxT=Date.now();st('wait');hxShow();hxRetry()});
  p.on('disconnected',()=>{if(p!=peer||role!='host')return;if(!hxT)hxT=Date.now();st('wait');hxShow();try{p.reconnect()}catch(e){}hxRetry()});render()}
@@ -411,7 +411,7 @@ function hostConn(cn,p){watchPC(cn,cn.metadata&&cn.metadata.rev?'host(rev)':'hos
    if(d.o&&typeof d.o=='object'){d.o.adv=cn.dev;run(d.o)}});
   cn.on('error',e=>{const t=cxErr(e);if(/negotiation|webrtc|ice/i.test(t)&&!cn.ok)toast('A player could not connect. Both phones need to be on the same Wi-Fi, with mobile data off.')});
   cn.on('close',()=>{clearTimeout(to);const had=conns.includes(cn);conns=conns.filter(x=>x!=cn);if(had){ref();bcast();render()}})}
-var revT={};
+var revT={};const NOREV=/[?&]norev\b/.test(location.search);
 function hxRetry(){clearTimeout(ht);ht=setTimeout(()=>{if(role!='host')return;const p=peer;
  if(p&&p.open){hxN=0;hxE='';hxT=0;st('on');hxShow();return}
  if(p&&!p.destroyed&&p.disconnected){try{p.reconnect();hxRetry();return}catch(e){}}
